@@ -922,3 +922,79 @@
           MasterUserPassword: !Ref DBPassword
           MonitoringInterval: 60
           MonitoringRoleArn: 'arn:aws:iam::123456789012:role/rds-monitoring-role'
+
+- name: Several covered types together, none with a static name, PASS
+  input:
+    Resources:
+      ExampleTable:
+        Type: AWS::DynamoDB::Table
+        Properties:
+          AttributeDefinitions:
+            - AttributeName: id
+              AttributeType: S
+          KeySchema:
+            - AttributeName: id
+              KeyType: HASH
+          BillingMode: PAY_PER_REQUEST
+      ExampleSecurityGroup:
+        Type: AWS::EC2::SecurityGroup
+        Properties:
+          GroupDescription: example
+          VpcId: vpc-1234567890abcdef0
+      ExampleRole:
+        Type: AWS::IAM::Role
+        Properties:
+          Path: /
+  expectations:
+    rules:
+      CFN_NO_EXPLICIT_RESOURCE_NAMES: PASS
+
+- name: Several covered types together, only the IAM Role has a static name, FAIL
+  input:
+    Resources:
+      ExampleTable:
+        Type: AWS::DynamoDB::Table
+        Properties:
+          AttributeDefinitions:
+            - AttributeName: id
+              AttributeType: S
+          KeySchema:
+            - AttributeName: id
+              KeyType: HASH
+          BillingMode: PAY_PER_REQUEST
+      ExampleSecurityGroup:
+        Type: AWS::EC2::SecurityGroup
+        Properties:
+          GroupDescription: example
+          VpcId: vpc-1234567890abcdef0
+      ExampleRole:
+        Type: AWS::IAM::Role
+        Properties:
+          RoleName: my-static-role
+          Path: /
+  expectations:
+    rules:
+      CFN_NO_EXPLICIT_RESOURCE_NAMES: FAIL
+
+- name: Several covered types together, two of them with static names, FAIL
+  input:
+    Resources:
+      ExampleTable:
+        Type: AWS::DynamoDB::Table
+        Properties:
+          TableName: my-static-table
+          AttributeDefinitions:
+            - AttributeName: id
+              AttributeType: S
+          KeySchema:
+            - AttributeName: id
+              KeyType: HASH
+          BillingMode: PAY_PER_REQUEST
+      ExampleRole:
+        Type: AWS::IAM::Role
+        Properties:
+          RoleName: my-static-role
+          Path: /
+  expectations:
+    rules:
+      CFN_NO_EXPLICIT_RESOURCE_NAMES: FAIL
