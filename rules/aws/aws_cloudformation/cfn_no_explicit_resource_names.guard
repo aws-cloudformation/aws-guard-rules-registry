@@ -25,6 +25,41 @@
 # b) PASS: when none of the applicable types have static resource names
 # c) FAIL: when any applicable types has a static resource name
 # d) SKIP: when metada has rule suppression for CFN_NO_EXPLICIT_RESOURCE_NAMES or CFN_NAG W28
+#
+# Per-type Rule Identifiers:
+#   One rule per covered resource type, each reporting only on that type, so a failure names the
+#   type that caused it. CFN_NO_EXPLICIT_RESOURCE_NAMES is the conjunction of all fourteen.
+#     CFN_NO_EXPLICIT_RESOURCE_NAMES_APIGATEWAY_APIKEY
+#       -> AWS::ApiGateway::ApiKey Name
+#     CFN_NO_EXPLICIT_RESOURCE_NAMES_CLOUDWATCH_ALARM
+#       -> AWS::CloudWatch::Alarm AlarmName
+#     CFN_NO_EXPLICIT_RESOURCE_NAMES_CODEDEPLOY_DEPLOYMENTCONFIG
+#       -> AWS::CodeDeploy::DeploymentConfig DeploymentConfigName
+#     CFN_NO_EXPLICIT_RESOURCE_NAMES_CODEDEPLOY_DEPLOYMENTGROUP
+#       -> AWS::CodeDeploy::DeploymentGroup DeploymentGroupName
+#     CFN_NO_EXPLICIT_RESOURCE_NAMES_DYNAMODB_TABLE
+#       -> AWS::DynamoDB::Table TableName
+#     CFN_NO_EXPLICIT_RESOURCE_NAMES_EC2_SECURITYGROUP
+#       -> AWS::EC2::SecurityGroup GroupName
+#     CFN_NO_EXPLICIT_RESOURCE_NAMES_ECR_REPOSITORY
+#       -> AWS::ECR::Repository RepositoryName
+#     CFN_NO_EXPLICIT_RESOURCE_NAMES_ELASTICLOADBALANCINGV2_LOADBALANCER
+#       -> AWS::ElasticLoadBalancingV2::LoadBalancer Name
+#     CFN_NO_EXPLICIT_RESOURCE_NAMES_ELASTICSEARCH_DOMAIN
+#       -> AWS::Elasticsearch::Domain DomainName
+#     CFN_NO_EXPLICIT_RESOURCE_NAMES_IAM_GROUP
+#       -> AWS::IAM::Group GroupName
+#     CFN_NO_EXPLICIT_RESOURCE_NAMES_IAM_MANAGEDPOLICY
+#       -> AWS::IAM::ManagedPolicy ManagedPolicyName
+#     CFN_NO_EXPLICIT_RESOURCE_NAMES_IAM_ROLE
+#       -> AWS::IAM::Role RoleName
+#     CFN_NO_EXPLICIT_RESOURCE_NAMES_KINESIS_STREAM
+#       -> AWS::Kinesis::Stream Name
+#     CFN_NO_EXPLICIT_RESOURCE_NAMES_RDS_DBINSTANCE
+#       -> AWS::RDS::DBInstance DBInstanceIdentifier
+#
+#   All fourteen carry the same suppression filter as the aggregate, so suppressing
+#   CFN_NO_EXPLICIT_RESOURCE_NAMES by name or by CFN_NAG W28 suppresses them with it.
 
 let applicable_types = [
   "AWS::ApiGateway::ApiKey",
@@ -51,78 +86,148 @@ let cloudformation_no_static_name_resources = Resources.*[Type in %applicable_ty
   Metadata.guard.SuppressedRules.* != "CFN_NO_EXPLICIT_RESOURCE_NAMES"
 ]
 
-rule CFN_NO_EXPLICIT_RESOURCE_NAMES
+rule CFN_NO_EXPLICIT_RESOURCE_NAMES_APIGATEWAY_APIKEY
   when %cloudformation_no_static_name_resources !empty {
     AWS::ApiGateway::ApiKey {
       Properties{
         Name empty
       }
     }
+}
+
+rule CFN_NO_EXPLICIT_RESOURCE_NAMES_CLOUDWATCH_ALARM
+  when %cloudformation_no_static_name_resources !empty {
     AWS::CloudWatch::Alarm {
       Properties{
         AlarmName empty
       }
     }
+}
+
+rule CFN_NO_EXPLICIT_RESOURCE_NAMES_CODEDEPLOY_DEPLOYMENTCONFIG
+  when %cloudformation_no_static_name_resources !empty {
     AWS::CodeDeploy::DeploymentConfig {
       Properties{
         DeploymentConfigName empty
       }
     }
+}
+
+rule CFN_NO_EXPLICIT_RESOURCE_NAMES_CODEDEPLOY_DEPLOYMENTGROUP
+  when %cloudformation_no_static_name_resources !empty {
     AWS::CodeDeploy::DeploymentGroup {
       Properties{
         DeploymentGroupName empty
       }
     }
+}
+
+rule CFN_NO_EXPLICIT_RESOURCE_NAMES_DYNAMODB_TABLE
+  when %cloudformation_no_static_name_resources !empty {
     AWS::DynamoDB::Table {
       Properties{
         TableName empty
       }
     }
+}
+
+rule CFN_NO_EXPLICIT_RESOURCE_NAMES_EC2_SECURITYGROUP
+  when %cloudformation_no_static_name_resources !empty {
     AWS::EC2::SecurityGroup {
       Properties{
         GroupName empty
       }
     }
+}
+
+rule CFN_NO_EXPLICIT_RESOURCE_NAMES_ECR_REPOSITORY
+  when %cloudformation_no_static_name_resources !empty {
     AWS::ECR::Repository {
       Properties{
         RepositoryName empty
       }
     }
+}
+
+rule CFN_NO_EXPLICIT_RESOURCE_NAMES_ELASTICLOADBALANCINGV2_LOADBALANCER
+  when %cloudformation_no_static_name_resources !empty {
     AWS::ElasticLoadBalancingV2::LoadBalancer {
       Properties{
         Name empty
       }
     }
+}
+
+rule CFN_NO_EXPLICIT_RESOURCE_NAMES_ELASTICSEARCH_DOMAIN
+  when %cloudformation_no_static_name_resources !empty {
     AWS::Elasticsearch::Domain {
       Properties{
         DomainName empty
       }
     }
+}
+
+rule CFN_NO_EXPLICIT_RESOURCE_NAMES_IAM_GROUP
+  when %cloudformation_no_static_name_resources !empty {
     AWS::IAM::Group {
       Properties{
         GroupName empty
       }
     }
+}
+
+rule CFN_NO_EXPLICIT_RESOURCE_NAMES_IAM_MANAGEDPOLICY
+  when %cloudformation_no_static_name_resources !empty {
     AWS::IAM::ManagedPolicy {
       Properties{
         ManagedPolicyName empty
       }
     }
+}
+
+rule CFN_NO_EXPLICIT_RESOURCE_NAMES_IAM_ROLE
+  when %cloudformation_no_static_name_resources !empty {
     AWS::IAM::Role {
       Properties{
         RoleName empty
       }
     }
+}
+
+rule CFN_NO_EXPLICIT_RESOURCE_NAMES_KINESIS_STREAM
+  when %cloudformation_no_static_name_resources !empty {
     AWS::Kinesis::Stream {
       Properties{
         Name empty
       }
     }
+}
+
+rule CFN_NO_EXPLICIT_RESOURCE_NAMES_RDS_DBINSTANCE
+  when %cloudformation_no_static_name_resources !empty {
     AWS::RDS::DBInstance {
       Properties{
         DBInstanceIdentifier empty
       }
     }
+}
+
+rule CFN_NO_EXPLICIT_RESOURCE_NAMES
+  when %cloudformation_no_static_name_resources !empty {
+    CFN_NO_EXPLICIT_RESOURCE_NAMES_APIGATEWAY_APIKEY
+    CFN_NO_EXPLICIT_RESOURCE_NAMES_CLOUDWATCH_ALARM
+    CFN_NO_EXPLICIT_RESOURCE_NAMES_CODEDEPLOY_DEPLOYMENTCONFIG
+    CFN_NO_EXPLICIT_RESOURCE_NAMES_CODEDEPLOY_DEPLOYMENTGROUP
+    CFN_NO_EXPLICIT_RESOURCE_NAMES_DYNAMODB_TABLE
+    CFN_NO_EXPLICIT_RESOURCE_NAMES_EC2_SECURITYGROUP
+    CFN_NO_EXPLICIT_RESOURCE_NAMES_ECR_REPOSITORY
+    CFN_NO_EXPLICIT_RESOURCE_NAMES_ELASTICLOADBALANCINGV2_LOADBALANCER
+    CFN_NO_EXPLICIT_RESOURCE_NAMES_ELASTICSEARCH_DOMAIN
+    CFN_NO_EXPLICIT_RESOURCE_NAMES_IAM_GROUP
+    CFN_NO_EXPLICIT_RESOURCE_NAMES_IAM_MANAGEDPOLICY
+    CFN_NO_EXPLICIT_RESOURCE_NAMES_IAM_ROLE
+    CFN_NO_EXPLICIT_RESOURCE_NAMES_KINESIS_STREAM
+    CFN_NO_EXPLICIT_RESOURCE_NAMES_RDS_DBINSTANCE
     %cloudformation_no_static_name_resources not empty
     <<
       Violation: Resource found with an explicit name, this disallows updates that require replacement of this resource.
