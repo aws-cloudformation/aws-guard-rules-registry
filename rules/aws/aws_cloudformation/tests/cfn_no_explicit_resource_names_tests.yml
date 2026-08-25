@@ -128,7 +128,7 @@
       CFN_NO_EXPLICIT_RESOURCE_NAMES: PASS
       static_deploymentconfigname: PASS
 
-- name: CodeDeploy DeploymentConfig without static deploymentConfigName, FAIL
+- name: CodeDeploy DeploymentConfig with static deploymentConfigName, FAIL
   input: 
     Resources: 
       ExampleResource: 
@@ -615,7 +615,7 @@
             - !Ref GroupMP
           Path: /
 
-- name: IAM Group without static groupName, FAIL
+- name: IAM Group with static groupName, FAIL
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: FAIL
