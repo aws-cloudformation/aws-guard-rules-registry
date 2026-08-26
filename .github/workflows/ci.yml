@@ -37,6 +37,23 @@ jobs:
           chmod +x ./mappings/build.py
           python3 ./mappings/build.py -r $VERSION
         shell: bash
+      ## Each rule file parses on its own, so `cfn-guard test -d ./rules/` cannot
+      ## see breakage that only appears once build.py concatenates the files into
+      ## one pack per rule set. Check the built packs, which is what ships.
+      - name: Check built rule set packs
+        shell: bash
+        run: |
+          python3 ./mappings/check_packs.py
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/aws-cloudformation/cloudformation-guard/main/install-guard.sh | sh
+          export PATH=${PATH}:~/.guard/bin
+          failed=0
+          for pack in ./docker/output/*.guard; do
+            if ! cfn-guard parse-tree -r "$pack" -o /dev/null; then
+              echo "FAILED TO PARSE: $pack"
+              failed=1
+            fi
+          done
+          exit $failed
       - uses: actions/upload-artifact@v3
         with:
           name: ruleset-build

@@ -26,13 +26,13 @@
 # c) FAIL: when any IAM Roles allow a wildcard for a resource
 # d) SKIP: when metadata has rule suppression for IAM_POLICYDOCUMENT_NO_WILDCARD_RESOURCE or W11, W12, or W13
 
-let applicable_types = [
+let iam_policydocument_resource_types = [
   "AWS::IAM::Role",
   "AWS::IAM::Policy",
   "AWS::IAM::ManagedPolicy"
 ]
 
-let iam_policydocument_no_wildcard_resource = Resources.*[ Type in %applicable_types
+let iam_policydocument_no_wildcard_resource = Resources.*[ Type in %iam_policydocument_resource_types
   Metadata.cfn_nag.rules_to_suppress not exists or
   Metadata.cfn_nag.rules_to_suppress.*.id !in [ "W11", "W12", "W13" ]
   Metadata.guard.SuppressedRules not exists or

@@ -26,12 +26,12 @@
 # c) FAIL: when any S3 BucketPolicies PolicyDocument statement has both Effect: Allow and NotPrincipal
 # d) SKIP: when metadata has rule suppression for IAM_NO_POLICY_ON_USER or CFN_NAG F11, F12
 
-let applicable_types = [
+let iam_policy_resource_types = [
   "AWS::IAM::Policy",
   "AWS::IAM::ManagedPolicy"
 ]
 
-let iam_no_policy_on_user = Resources.*[ Type in %applicable_types
+let iam_no_policy_on_user = Resources.*[ Type in %iam_policy_resource_types
   Metadata.cfn_nag.rules_to_suppress not exists or
   Metadata.cfn_nag.rules_to_suppress.*.id !in [ "F11", "F12" ]
   Metadata.guard.SuppressedRules not exists or

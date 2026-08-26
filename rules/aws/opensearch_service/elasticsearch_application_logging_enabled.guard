@@ -29,13 +29,13 @@
 #
 # Select all ElasticSearch domains from incoming template
 #
-let elasticsearch_audit_logging_enabled = Resources.*[ Type == "AWS::Elasticsearch::Domain"
+let elasticsearch_application_logging_enabled = Resources.*[ Type == "AWS::Elasticsearch::Domain"
   Metadata.guard.SuppressedRules not exists or
   Metadata.guard.SuppressedRules.* != "ELASTICSEARCH_APPLICATION_LOGGING_ENABLED"
 ]
 
-rule ELASTICSEARCH_APPLICATION_LOGGING_ENABLED when %elasticsearch_audit_logging_enabled !empty {
-    %elasticsearch_audit_logging_enabled.Properties { 
+rule ELASTICSEARCH_APPLICATION_LOGGING_ENABLED when %elasticsearch_application_logging_enabled !empty {
+    %elasticsearch_application_logging_enabled.Properties { 
         LogPublishingOptions exists
         LogPublishingOptions is_struct
 

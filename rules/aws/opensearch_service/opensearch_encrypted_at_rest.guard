@@ -25,15 +25,15 @@
 # e) PASS: when OpenSearchService domain has server side encryption set to true
 
 #
-# Select all elasticsearch domains from incoming template
+# Select all OpenSearchService domains from incoming template
 #
-let elasticsearch_domains_encrypted = Resources.*[ Type == "AWS::OpenSearchService::Domain"
+let opensearch_domains_encrypted = Resources.*[ Type == "AWS::OpenSearchService::Domain"
   Metadata.guard.SuppressedRules not exists or
   Metadata.guard.SuppressedRules.* != "OPENSEARCH_ENCRYPTED_AT_REST"
 ]
 
-rule OPENSEARCH_ENCRYPTED_AT_REST when %elasticsearch_domains_encrypted !empty {
-    %elasticsearch_domains_encrypted.Properties.EncryptionAtRestOptions.Enabled == true
+rule OPENSEARCH_ENCRYPTED_AT_REST when %opensearch_domains_encrypted !empty {
+    %opensearch_domains_encrypted.Properties.EncryptionAtRestOptions.Enabled == true
         <<
             Violation: OpenSearchService domains must enforce server side encryption.
             Fix: Set EncryptionAtRestOptions.Enabled to true.
