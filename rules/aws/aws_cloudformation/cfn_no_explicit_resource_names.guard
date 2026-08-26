@@ -60,6 +60,23 @@
 #
 #   All fourteen carry the same suppression filter as the aggregate, so suppressing
 #   CFN_NO_EXPLICIT_RESOURCE_NAMES by name or by CFN_NAG W28 suppresses them with it.
+#
+#   The `when %cloudformation_no_static_name_resources !empty` guard on each rule looks
+#   redundant and is not. Three things break if a rule is rewritten to select resources
+#   directly, as in `Resources.*[ Type == '...' ].Properties.Name not exists`:
+#
+#     1. An empty or resource-free template reports PASS instead of SKIP. The filter
+#        selects nothing, and `not exists` over an empty selection is vacuously true.
+#     2. Suppression stops working. `Resources.*[...]` is not
+#        %cloudformation_no_static_name_resources, so a resource that suppresses this rule
+#        or CFN_NAG W28 is evaluated anyway.
+#     3. The per-type verdicts stop agreeing with the aggregate. Without the guard, a
+#        template with no covered resource reports the aggregate SKIP while all fourteen
+#        per-type rules report PASS, and a suppressed resource reports the aggregate SKIP
+#        while its per-type rule reports FAIL. Both land in per-rule JSON output.
+#
+#   `empty` is also not interchangeable with `not exists`: a property set to the empty
+#   string is empty but does exist, and this rule has always passed it.
 
 let applicable_types = [
   "AWS::ApiGateway::ApiKey",
