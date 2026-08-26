@@ -52,12 +52,15 @@ jobs:
 
   buildDockerRelease:
     runs-on: ubuntu-latest
+    ## The image must not be pushed unless the rules pass their tests and the
+    ## built packs are loadable.
+    needs: [testRules, buildRuleSet]
     steps:
       - name: Check out repo
         uses: actions/checkout@v2
       - run: |
           chmod +x ./mappings/build.py
-          python3 ./mappings/build.py
+          python3 ./mappings/build.py -r $VERSION
         shell: bash
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v1
