@@ -27,12 +27,12 @@
 # c) FAIL: when any AWS Lambda permission allows all principals
 # d) SKIP: hen metadata includes the suppression for rule LAMBDA_NO_WILDCARD_PRINCIPALS
 
-let applicable_types = [
+let lambda_principal_bearing_types = [
   "AWS::Lambda::Permission",
   "AWS::Lambda::LayerVersionPermission"
 ]
 
-let lambda_no_wildcard_principal = Resources.*[ Type in %applicable_types
+let lambda_no_wildcard_principal = Resources.*[ Type in %lambda_principal_bearing_types
   Metadata.cfn_nag.rules_to_suppress not exists or
   Metadata.cfn_nag.rules_to_suppress.*.id != "F13"
   Metadata.guard.SuppressedRules not exists or

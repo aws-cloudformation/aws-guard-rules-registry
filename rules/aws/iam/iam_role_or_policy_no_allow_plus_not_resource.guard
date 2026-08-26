@@ -29,13 +29,13 @@
 # c) FAIL: when any IAM Roles or Policies has both Effect: Allow and NotResource
 # d) SKIP: when metadata has rule suppression for IAM_ROLE_OR_POLICY_NO_ALLOW_PLUS_NOT_RESOURCE or CFN_NAG W21, W22, W23
 
-let applicable_types = [
+let iam_not_resource_applicable_types = [
   "AWS::IAM::Role",
   "AWS::IAM::Policy",
   "AWS::IAM::ManagedPolicy"
 ]
 
-let iam_role_or_policy_no_allow_plus_not_resource = Resources.*[ Type in %applicable_types
+let iam_role_or_policy_no_allow_plus_not_resource = Resources.*[ Type in %iam_not_resource_applicable_types
   Metadata.cfn_nag.rules_to_suppress not exists or
   Metadata.cfn_nag.rules_to_suppress.*.id !in ["W21", "W22", "W23"]
   Metadata.guard.SuppressedRules not exists or

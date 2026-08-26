@@ -32,15 +32,15 @@
 #
 # Select all SNS TopicPolicy resources from incoming template (payload)
 # 
-let aws_sqs_queuepolicy_resources = Resources.*[ Type == 'AWS::SNS::TopicPolicy'
+let aws_sns_topicpolicy_resources = Resources.*[ Type == 'AWS::SNS::TopicPolicy'
   Metadata.cfn_nag.rules_to_suppress not exists or 
   Metadata.cfn_nag.rules_to_suppress.*.id != "F8"
   Metadata.guard.SuppressedRules not exists or
   Metadata.guard.SuppressedRules.* != "SNS_TOPICPOLICY_NO_ALLOW_PLUS_NOTPRINCIPAL" 
 ]
 
-rule SNS_TOPICPOLICY_NO_ALLOW_PLUS_NOTPRINCIPAL when %aws_sqs_queuepolicy_resources !empty {
-  let violations = %aws_sqs_queuepolicy_resources[
+rule SNS_TOPICPOLICY_NO_ALLOW_PLUS_NOTPRINCIPAL when %aws_sns_topicpolicy_resources !empty {
+  let violations = %aws_sns_topicpolicy_resources[
     some Properties.PolicyDocument.Statement[*] {
       Effect == "Allow"
       NotPrincipal exists

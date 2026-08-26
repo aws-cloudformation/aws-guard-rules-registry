@@ -26,11 +26,11 @@
 # c) FAIL: when any AWS Lambda permission allows action apart from 'lambda:InvokeFunction'
 # d) SKIP: When metadata includes the suppression for rule LAMBDA_PERMISSION_INVOKE_FUNCTION_ACTION
 
-let applicable_types = [
+let lambda_permission_action_types = [
   "AWS::Lambda::Permission"
 ]
 
-let lambda_permission_invoke_function_action = Resources.*[ Type in %applicable_types
+let lambda_permission_invoke_function_action = Resources.*[ Type in %lambda_permission_action_types
   Metadata.cfn_nag.rules_to_suppress not exists or
   Metadata.cfn_nag.rules_to_suppress.*.id != "W24"
   Metadata.guard.SuppressedRules not exists or
