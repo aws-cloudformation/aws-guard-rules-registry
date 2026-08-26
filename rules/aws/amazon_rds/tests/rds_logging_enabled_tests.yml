@@ -55,7 +55,7 @@
       RDS_INSTANCE_LOGGING_ENABLED: FAIL
 
 
-- name: RDS Multi AZ property missing but rule is suppressed, SKIP
+- name: RDS Enable CloudWatch Logs Exports not set but rule is suppressed, SKIP
   input:
     Resources:
       ExampleRDS:

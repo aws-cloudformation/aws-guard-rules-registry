@@ -40,8 +40,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: PASS
-      static_name: PASS
-      no_static_names: PASS
 
 - name: ApiGateway ApiKey with static name, FAIL
   input: 
@@ -58,8 +56,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: FAIL
-      static_name: FAIL
-      no_static_names: FAIL
 
 - name: CloudWatch Alarm without static AlarmName, PASS
   input: 
@@ -85,7 +81,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: PASS
-      static_alarmname: PASS
 
 - name: CloudWatch Alarm with static AlarmName, FAIL
   input: 
@@ -112,7 +107,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: FAIL
-      static_alarmname: FAIL
 
 - name: CodeDeploy DeploymentConfig without static deploymentConfigName, PASS
   input: 
@@ -126,9 +120,8 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: PASS
-      static_deploymentconfigname: PASS
 
-- name: CodeDeploy DeploymentConfig without static deploymentConfigName, FAIL
+- name: CodeDeploy DeploymentConfig with static deploymentConfigName, FAIL
   input: 
     Resources: 
       ExampleResource: 
@@ -141,7 +134,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: FAIL
-      static_deploymentconfigname: FAIL
 
 - name: CodeDeploy DeploymentGroup without static deploymentGroupName, PASS
   input: 
@@ -168,7 +160,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: PASS
-      static_deploymentgroupname: PASS
 
 - name: CodeDeploy DeploymentGroup with static deploymentGroupName, FAIL
   input: 
@@ -196,13 +187,11 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: FAIL
-      static_deploymentgroupname: FAIL
 
 - name: DynamoDB table without static name, PASS
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: PASS
-      static_name: PASS
   input:
     Resources:
       ExampleResource:
@@ -286,7 +275,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: FAIL
-      static_name: FAIL
   input:
     Resources:
       ExampleResource:
@@ -388,7 +376,6 @@
   expectations:
     rules:
       CFN_NO_EXPLICIT_RESOURCE_NAMES: PASS
-      static_groupname: PASS
 
 - name: EC2 SecurityGroup with static GroupName, FAIL
   input:
@@ -412,13 +399,11 @@
   expectations:
     rules:
       CFN_NO_EXPLICIT_RESOURCE_NAMES: FAIL
-      static_groupname: FAIL
 
 - name: ECR Repository without static repositoryName, PASS
   expectations:
     rules:
       CFN_NO_EXPLICIT_RESOURCE_NAMES: PASS
-      static_repositoryname: PASS
   input:
     Resources: 
       ExampleResource: 
@@ -447,7 +432,6 @@
   expectations:
     rules:
       CFN_NO_EXPLICIT_RESOURCE_NAMES: FAIL
-      static_repositoryname: FAIL
   input:
     Resources: 
       ExampleResource: 
@@ -477,7 +461,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: PASS
-      static_name: PASS
   input: 
     Resources: 
       ExampleResource: 
@@ -495,7 +478,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: FAIL
-      static_name: FAIL
   input: 
     Resources: 
       ExampleResource: 
@@ -514,7 +496,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: PASS
-      static_domainname: PASS
   input: 
     Resources: 
       ExampleResource: 
@@ -559,7 +540,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: FAIL
-      static_domainname: FAIL
   input: 
     Resources: 
       ExampleResource: 
@@ -605,7 +585,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: PASS
-      static_groupname: PASS
   input: 
     Resources: 
       ExampleResource: 
@@ -615,11 +594,10 @@
             - !Ref GroupMP
           Path: /
 
-- name: IAM Group without static groupName, FAIL
+- name: IAM Group with static groupName, FAIL
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: FAIL
-      static_groupname: FAIL
   input: 
     Resources: 
       ExampleResource: 
@@ -634,7 +612,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: PASS
-      static_managedpolicyname: PASS
   input: 
     Resources: 
       ExampleResource: 
@@ -676,7 +653,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: FAIL
-      static_managedpolicyname: PASS
   input: 
     Resources: 
       ExampleResource: 
@@ -719,7 +695,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: PASS
-      static_rolename: PASS
   input: 
     Resources: 
       ExampleResource: 
@@ -748,7 +723,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: FAIL
-      static_rolename: FAIL
   input: 
     Resources: 
       ExampleResource: 
@@ -845,7 +819,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: PASS
-      static_name: PASS
   input: 
     Resources: 
       ExampleResource: 
@@ -865,7 +838,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: FAIL
-      static_rolename: FAIL
   input: 
     Resources: 
       ExampleResource: 
@@ -886,7 +858,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: PASS
-      static_dbinstanceidentifier: PASS
   input: 
     Resources: 
       ExampleResource: 
@@ -906,7 +877,6 @@
   expectations:
     rules: 
       CFN_NO_EXPLICIT_RESOURCE_NAMES: FAIL
-      static_dbinstanceidentifier: FAIL
   input: 
     Resources: 
       ExampleResource: 
@@ -922,3 +892,79 @@
           MasterUserPassword: !Ref DBPassword
           MonitoringInterval: 60
           MonitoringRoleArn: 'arn:aws:iam::123456789012:role/rds-monitoring-role'
+
+- name: Several covered types together, none with a static name, PASS
+  input:
+    Resources:
+      ExampleTable:
+        Type: AWS::DynamoDB::Table
+        Properties:
+          AttributeDefinitions:
+            - AttributeName: id
+              AttributeType: S
+          KeySchema:
+            - AttributeName: id
+              KeyType: HASH
+          BillingMode: PAY_PER_REQUEST
+      ExampleSecurityGroup:
+        Type: AWS::EC2::SecurityGroup
+        Properties:
+          GroupDescription: example
+          VpcId: vpc-1234567890abcdef0
+      ExampleRole:
+        Type: AWS::IAM::Role
+        Properties:
+          Path: /
+  expectations:
+    rules:
+      CFN_NO_EXPLICIT_RESOURCE_NAMES: PASS
+
+- name: Several covered types together, only the IAM Role has a static name, FAIL
+  input:
+    Resources:
+      ExampleTable:
+        Type: AWS::DynamoDB::Table
+        Properties:
+          AttributeDefinitions:
+            - AttributeName: id
+              AttributeType: S
+          KeySchema:
+            - AttributeName: id
+              KeyType: HASH
+          BillingMode: PAY_PER_REQUEST
+      ExampleSecurityGroup:
+        Type: AWS::EC2::SecurityGroup
+        Properties:
+          GroupDescription: example
+          VpcId: vpc-1234567890abcdef0
+      ExampleRole:
+        Type: AWS::IAM::Role
+        Properties:
+          RoleName: my-static-role
+          Path: /
+  expectations:
+    rules:
+      CFN_NO_EXPLICIT_RESOURCE_NAMES: FAIL
+
+- name: Several covered types together, two of them with static names, FAIL
+  input:
+    Resources:
+      ExampleTable:
+        Type: AWS::DynamoDB::Table
+        Properties:
+          TableName: my-static-table
+          AttributeDefinitions:
+            - AttributeName: id
+              AttributeType: S
+          KeySchema:
+            - AttributeName: id
+              KeyType: HASH
+          BillingMode: PAY_PER_REQUEST
+      ExampleRole:
+        Type: AWS::IAM::Role
+        Properties:
+          RoleName: my-static-role
+          Path: /
+  expectations:
+    rules:
+      CFN_NO_EXPLICIT_RESOURCE_NAMES: FAIL
