@@ -1,5 +1,10 @@
 ###
 # CFN_AUTHENTICATION_RULE tests
+#
+# AWS::CloudFormation::Authentication is a metadata type, so every template
+# below places it in the resource's Metadata section beside where
+# AWS::CloudFormation::Init would go:
+# https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-resource-authentication.html
 ###
 ---
 - name: Empty
@@ -33,19 +38,18 @@
                    - "sts:AssumeRole"
         EC2I4LBA1:
           Type: "AWS::EC2::Instance"
+          Metadata:
+            AWS::CloudFormation::Authentication:
+              testS3:
+                type: "s3"
+                roleName: !Ref RootRole
+                buckets:
+                  - "somebucket333"
           Properties:
             ImageId: "ami-6df1e514"
             InstanceType: "t2.micro"
             SubnetId:
               "Ref": "subnetId"
-        Metadata:
-          Type: AWS::CloudFormation::Authentication
-          AWS::CloudFormation::Authentication:
-            testS3:
-              type: "s3"
-              roleName: !Ref RootRole
-              buckets:
-                - "somebucket333"
   expectations:
     rules:
       CFN_AUTHENTICATION_RULE: PASS
@@ -68,25 +72,24 @@
                   - "sts:AssumeRole"
       EC2I4LBA1:
         Type: "AWS::EC2::Instance"
+        Metadata:
+          AWS::CloudFormation::Authentication:
+            testBasic:
+              type: "basic"
+              username: "testUsername1"
+              password: "sensitive_password"
+              uris:
+                - "http://www.example.com/test"
         Properties:
           ImageId: "ami-6df1e514"
           InstanceType: "t2.micro"
           SubnetId:
             "Ref": "subnetId"
-      Metadata:
-        Type: AWS::CloudFormation::Authentication
-        AWS::CloudFormation::Authentication:
-          testBasic:
-            type: "basic"
-            username: "testUsername1"
-            password: "sensitive_password"
-            uris:
-              - "http://www.example.com/test"
   expectations:
     rules:
       CFN_AUTHENTICATION_RULE: FAIL
 
-- name: CFN does not contains Metadata Resource
+- name: No resource declares AWS::CloudFormation::Authentication
   input:
     Resources:
         RootRole:
@@ -109,6 +112,110 @@
             InstanceType: "t2.micro"
             SubnetId:
               "Ref": "subnetId"
+  expectations:
+    rules:
+      CFN_AUTHENTICATION_RULE: SKIP
+
+# The documented example, straight from the metadata type's reference page,
+# carrying a literal password. This is the placement a real template uses, so it
+# is the case that says the rule reaches one.
+- name: Credentials in documented metadata placement
+  input:
+    Resources:
+      WebServer:
+        Type: "AWS::EC2::Instance"
+        Metadata:
+          AWS::CloudFormation::Authentication:
+            testBasic:
+              type: "basic"
+              username: "testUsername1"
+              password: "sensitive_password"
+              uris:
+                - "http://www.example.com/test"
+        Properties:
+          ImageId: "ami-6df1e514"
+          InstanceType: "t2.micro"
+  expectations:
+    rules:
+      CFN_AUTHENTICATION_RULE: FAIL
+
+# The block holds one user-named entry per set of credentials. A resource is
+# reported when any single entry carries a literal credential, even where the
+# others resolve at deploy time.
+- name: One of several authentication blocks holds a literal credential
+  input:
+    Parameters:
+      AccessKeyID:
+        Type: String
+      SecretAccessKey:
+        Type: String
+        NoEcho: true
+    Resources:
+      WebServer:
+        Type: "AWS::EC2::Instance"
+        Metadata:
+          AWS::CloudFormation::Authentication:
+            testS3:
+              type: "S3"
+              accessKeyId: !Ref AccessKeyID
+              secretKey: !Ref SecretAccessKey
+            testBasic:
+              type: "basic"
+              username: "testUsername1"
+              password: "sensitive_password"
+        Properties:
+          ImageId: "ami-6df1e514"
+          InstanceType: "t2.micro"
+  expectations:
+    rules:
+      CFN_AUTHENTICATION_RULE: FAIL
+
+# Credentials supplied through Ref are resolved at deploy time and are not in
+# the template, so the documented pattern of a NoEcho parameter is not reported.
+- name: Credentials referenced from parameters
+  input:
+    Parameters:
+      AccessKeyID:
+        Type: String
+      SecretAccessKey:
+        Type: String
+        NoEcho: true
+      BucketName:
+        Type: String
+    Resources:
+      WebServer:
+        Type: "AWS::EC2::Instance"
+        Metadata:
+          AWS::CloudFormation::Authentication:
+            S3AccessCreds:
+              type: "S3"
+              accessKeyId: !Ref AccessKeyID
+              secretKey: !Ref SecretAccessKey
+              buckets:
+                - !Ref BucketName
+        Properties:
+          ImageId: "ami-6df1e514"
+          InstanceType: "t2.micro"
+  expectations:
+    rules:
+      CFN_AUTHENTICATION_RULE: PASS
+
+# An authentication block at a resource's top level, rather than under its
+# Metadata section, is not the metadata type CloudFormation reads, whatever the
+# resource is named. The rule looks only where the block is documented to go, so
+# this template declares no credentials as far as the rule is concerned.
+- name: Authentication block at resource top level is not read
+  input:
+    Resources:
+      Metadata:
+        Type: AWS::CloudFormation::Authentication
+        AWS::CloudFormation::Authentication:
+          testBasic:
+            type: "basic"
+            username: "testUsername1"
+            password: "sensitive_password"
+            uris:
+              - "http://www.example.com/test"
   expectations:
     rules:
       CFN_AUTHENTICATION_RULE: SKIP
@@ -137,35 +244,23 @@
           guard:
             SuppressedRules:
               - CFN_AUTHENTICATION_RULE
-      EC2I4LBA1:
+      WebServer:
         Type: "AWS::EC2::Instance"
+        Metadata:
+          AWS::CloudFormation::Authentication:
+            testBasic:
+              type: "basic"
+              username: "testUsername1"
+              password: "sensitive_password"
+              uris:
+                - "http://www.example.com/test"
+          cfn_nag:
+            rules_to_suppress:
+              - id: W1
+                reason: Suppressed to test suppression works and skips this test
         Properties:
           ImageId: "ami-6df1e514"
           InstanceType: "t2.micro"
-          SubnetId:
-            "Ref": "subnetId"
-        Metadata:
-          cfn_nag:
-            rules_to_suppress:
-              - id: W1
-                reason: Suppressed to test suppression works and skips this test
-          guard:
-            SuppressedRules:
-              - CFN_AUTHENTICATION_RULE
-      Metadata:
-        Type: AWS::CloudFormation::Authentication
-        AWS::CloudFormation::Authentication:
-          testBasic:
-            type: "basic"
-            username: "testUsername1"
-            password: "sensitive_password"
-            uris:
-              - "http://www.example.com/test"
-        Metadata:
-          cfn_nag:
-            rules_to_suppress:
-              - id: W1
-                reason: Suppressed to test suppression works and skips this test
   expectations:
     rules:
       CFN_AUTHENTICATION_RULE: SKIP
@@ -190,30 +285,22 @@
           guard:
             SuppressedRules:
               - CFN_AUTHENTICATION_RULE
-      EC2I4LBA1:
+      WebServer:
         Type: "AWS::EC2::Instance"
+        Metadata:
+          AWS::CloudFormation::Authentication:
+            testBasic:
+              type: "basic"
+              username: "testUsername1"
+              password: "sensitive_password"
+              uris:
+                - "http://www.example.com/test"
+          guard:
+            SuppressedRules:
+              - CFN_AUTHENTICATION_RULE
         Properties:
           ImageId: "ami-6df1e514"
           InstanceType: "t2.micro"
-          SubnetId:
-            "Ref": "subnetId"
-        Metadata:
-          guard:
-            SuppressedRules:
-              - CFN_AUTHENTICATION_RULE
-      Metadata:
-        Type: AWS::CloudFormation::Authentication
-        AWS::CloudFormation::Authentication:
-          testBasic:
-            type: "basic"
-            username: "testUsername1"
-            password: "sensitive_password"
-            uris:
-              - "http://www.example.com/test"
-        Metadata:
-          guard:
-            SuppressedRules:
-              - CFN_AUTHENTICATION_RULE
   expectations:
     rules:
       CFN_AUTHENTICATION_RULE: SKIP
@@ -242,38 +329,26 @@
           guard:
             SuppressedRules:
               - CFN_AUTHENTICATION_RULE
-      EC2I4LBA1:
+      WebServer:
         Type: "AWS::EC2::Instance"
+        Metadata:
+          AWS::CloudFormation::Authentication:
+            testBasic:
+              type: "basic"
+              username: "testUsername1"
+              password: "sensitive_password"
+              uris:
+                - "http://www.example.com/test"
+          cfn_nag:
+            rules_to_suppress:
+              - id: W1
+                reason: Suppressed to test suppression works and skips this test
+          guard:
+            SuppressedRules:
+              - CFN_AUTHENTICATION_RULE
         Properties:
           ImageId: "ami-6df1e514"
           InstanceType: "t2.micro"
-          SubnetId:
-            "Ref": "subnetId"
-        Metadata:
-          cfn_nag:
-            rules_to_suppress:
-              - id: W1
-                reason: Suppressed to test suppression works and skips this test
-          guard:
-            SuppressedRules:
-              - CFN_AUTHENTICATION_RULE
-      Metadata:
-        Type: AWS::CloudFormation::Authentication
-        AWS::CloudFormation::Authentication:
-          testBasic:
-            type: "basic"
-            username: "testUsername1"
-            password: "sensitive_password"
-            uris:
-              - "http://www.example.com/test"
-        Metadata:
-          cfn_nag:
-            rules_to_suppress:
-              - id: W1
-                reason: Suppressed to test suppression works and skips this test
-          guard:
-            SuppressedRules:
-              - CFN_AUTHENTICATION_RULE
   expectations:
     rules:
       CFN_AUTHENTICATION_RULE: SKIP

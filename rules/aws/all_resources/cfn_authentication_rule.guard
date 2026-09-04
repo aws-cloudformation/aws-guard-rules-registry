@@ -21,17 +21,25 @@
 #   W1
 #
 # Scenarios:
-# a) SKIP: when there are no resource present
+# a) SKIP: when there are no resource present, or when no resource declares an
+#    AWS::CloudFormation::Authentication metadata block
 # b) PASS: When no resources specifies credentials in template.
-# c) FAIL: When any resource specifies credentials in template.
+# c) FAIL: When any resource specifies credentials in template. A credential
+#    written as a literal string is in the template; one supplied through an
+#    intrinsic such as Ref or Fn::Sub is resolved at deploy time and is not.
 # d) SKIP: when metadata has rule suppression for CFN_AUTHENTICATION_RULE
 
 #
-# Select all Security Group resources from incoming template (payload)
+# Select every resource that declares authentication credentials.
 #
-let cfn_authentication_rule = Resources.Metadata
+# AWS::CloudFormation::Authentication is a metadata type, so it sits in the
+# resource's Metadata section beside AWS::CloudFormation::Init, not at the
+# resource's top level:
+# https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-resource-authentication.html
+#
+let cfn_authentication_rule = Resources.*[ Metadata."AWS::CloudFormation::Authentication" exists ]
 let skip_cfn_authentication = %cfn_authentication_rule[
-      "AWS::CloudFormation::Authentication" exists
+      Metadata."AWS::CloudFormation::Authentication" exists
       Metadata.cfn_nag.rules_to_suppress not exists or
       Metadata.cfn_nag.rules_to_suppress.*.id != "W1"
       Metadata.guard.SuppressedRules not exists or
@@ -42,12 +50,17 @@ rule CFN_AUTHENTICATION_RULE when
     %cfn_authentication_rule !empty
     %skip_cfn_authentication !empty
  {
+  #
+  # The block holds one user-named entry per set of credentials, so `some`
+  # reports a resource where any one entry carries a literal credential rather
+  # than requiring every entry to carry one.
+  #
   let violation = %cfn_authentication_rule[
-    "AWS::CloudFormation::Authentication".*.accessKeyId exists
+    some Metadata."AWS::CloudFormation::Authentication".*.accessKeyId is_string
     OR
-    "AWS::CloudFormation::Authentication".*.password exists
+    some Metadata."AWS::CloudFormation::Authentication".*.password is_string
     OR
-    "AWS::CloudFormation::Authentication".*.secretKey exists
+    some Metadata."AWS::CloudFormation::Authentication".*.secretKey is_string
   ]
 
   %violation empty
