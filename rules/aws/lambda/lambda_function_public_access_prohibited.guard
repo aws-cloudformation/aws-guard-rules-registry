@@ -3,26 +3,26 @@
 ##           Gherkin               ##
 #####################################
 # Rule Identifier:
-#    LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED
+#   LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED
 #
 # Description:
-#    Checks if the AWS Lambda function policy attached to the Lambda resource prohibits public access.
+#   Checks if the AWS Lambda function policy attached to the Lambda resource prohibits public access.
 #
 # Reports on:
-#    AWS::Lambda::Permission
-#    AWS::Lambda::LayerVersionPermission
+#   AWS::Lambda::Permission
+#   AWS::Lambda::LayerVersionPermission
 #
 # Evaluates:
-#    AWS CloudFormation
+#   AWS CloudFormation
 #
 # Rule Parameters:
-#    NA
+#   NA
 #
 # Scenarios:
 # a) SKIP: when no AWS Lambda permission policies are present
 # b) PASS: when all AWS Lambda permission policies prohibit public access
 # c) FAIL: when any AWS Lambda permission policies allow public access
-# d) SKIP: hen metadata includes the suppression for rule LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED
+# d) SKIP: when metadata includes the suppression for rule LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED
 
 #
 # Select all AWS Lambda Permission resources from incoming template (payload)
@@ -30,44 +30,20 @@
 let aws_lambda_permissions_public_access_prohibited = Resources.*[
   Type in [ /AWS::Lambda::Permission/,
     /AWS::Lambda::LayerVersionPermission/ ]
-  Metadata.guard.SuppressedRules not exists or
+  Metadata.guard.SuppressedRules not exists OR
   Metadata.guard.SuppressedRules.* != "LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED"
 ]
 
 rule LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED when %aws_lambda_permissions_public_access_prohibited !empty {
 
-  # Lambda permission policy where principal is an account id
   %aws_lambda_permissions_public_access_prohibited {
-    Type == 'AWS::Lambda::Permission'
-    Properties {
-      Principal in [ /^\d{12}$/, {"Ref":"AWS::AccountId"} ]
-      OR Principal > 0
-    }
-  }
 
-  # Lambda permission policy where principal is a service (not s3)
-  OR %aws_lambda_permissions_public_access_prohibited {
-    Type == 'AWS::Lambda::Permission'
-    Properties {
-      Principal != 's3.amazonaws.com'
-      PrincipalOrgID !empty
-      OR SourceAccount exists
-      OR SourceArn !empty
-      <<
-        Violation: All Lambda permission policies attached to Lambda resources must prohibit public access.
-        Fix: Limit permission policies by setting the Principal property to an account ID,
-        or limiting a service principal by setting the SourceArn, SourceAccount, or PrincipalOrgID properties.
-      >>
-    }
-  }
-
-  # Lambda permission policy where principal is s3 service
-  OR %aws_lambda_permissions_public_access_prohibited {
-    Type == 'AWS::Lambda::Permission'
-    Properties {
-      Principal == 's3.amazonaws.com'
-      PrincipalOrgID !empty
-      OR SourceAccount exists
+    # Lambda permission policy where principal is s3 service
+    when Type == 'AWS::Lambda::Permission'
+         Properties.Principal is_string
+         Properties.Principal == 's3.amazonaws.com' {
+      Properties.PrincipalOrgID !empty OR
+      Properties.SourceAccount exists
       <<
         Violation: All Lambda permission policies attached to Lambda resources must prohibit public access.
         Fix: Limit permission policies by setting the Principal property to an account ID,
@@ -75,15 +51,50 @@ rule LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED when %aws_lambda_permissions_publi
         Note: It is possible for an S3 bucket to be deleted by its owner and recreated by another account.
       >>
     }
-  }
 
-  # Lambda layer version permission policies
-  OR %aws_lambda_permissions_public_access_prohibited {
-    Type == 'AWS::Lambda::LayerVersionPermission'
-    Properties {
-      OrganizationId !empty
-      OR Principal in [ /^\d{12}$/, {"Ref":"AWS::AccountId"} ]
-      OR Principal > 0
+    # Lambda permission policy where principal is a string other than s3.amazonaws.com:
+    # an account id or another service.
+    when Type == 'AWS::Lambda::Permission'
+         Properties.Principal is_string
+         Properties.Principal != 's3.amazonaws.com' {
+      Properties.Principal in [ /^\d{12}$/ ] OR
+      Properties.PrincipalOrgID !empty OR
+      Properties.SourceAccount exists OR
+      Properties.SourceArn !empty
+      <<
+        Violation: All Lambda permission policies attached to Lambda resources must prohibit public access.
+        Fix: Limit permission policies by setting the Principal property to an account ID,
+        or limiting a service principal by setting the SourceArn, SourceAccount, or PrincipalOrgID properties.
+      >>
+    }
+
+    # Lambda permission policy where principal is not a string: a number, an intrinsic function
+    # (!Ref, !Sub, Fn::If, ...) or missing. String comparisons are false for these values, so they get
+    # their own branch instead of being skipped. An intrinsic could resolve to s3.amazonaws.com, so
+    # SourceArn alone is not enough here; SourceAccount or PrincipalOrgID is.
+    when Type == 'AWS::Lambda::Permission' {
+      when Properties.Principal not exists OR
+           Properties.Principal is_int OR
+           Properties.Principal is_struct OR
+           Properties.Principal is_list {
+        Properties.Principal == {"Ref":"AWS::AccountId"} OR
+        Properties.Principal > 0 OR
+        Properties.PrincipalOrgID !empty OR
+        Properties.SourceAccount exists
+        <<
+          Violation: All Lambda permission policies attached to Lambda resources must prohibit public access.
+          Fix: Limit permission policies by setting the Principal property to an account ID,
+          or, when the Principal is an intrinsic function, by setting the SourceAccount or PrincipalOrgID properties.
+          SourceArn alone is not enough, because the Principal could resolve to s3.amazonaws.com.
+        >>
+      }
+    }
+
+    # Lambda layer version permission policies
+    when Type == 'AWS::Lambda::LayerVersionPermission' {
+      Properties.OrganizationId !empty OR
+      Properties.Principal in [ /^\d{12}$/, {"Ref":"AWS::AccountId"} ] OR
+      Properties.Principal > 0
       <<
         Violation: All Lambda permission policies attached to Lambda resources must prohibit public access.
         Fix: For Lambda layer version permission policies, either limit permissions by the OrganizationId property

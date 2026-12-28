@@ -177,6 +177,80 @@
     rules:
       LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED: PASS
 
+- name: S3 permission with SourceAccount and an EventBridge permission with SourceArn, PASS
+  input:
+    Resources:
+      S3Invoke:
+        Type: AWS::Lambda::Permission
+        Properties:
+          Action: lambda:InvokeFunction
+          FunctionName: my-function
+          Principal: s3.amazonaws.com
+          SourceAccount: !Ref AWS::AccountId
+          SourceArn: !GetAtt Bucket.Arn
+      EventsInvoke:
+        Type: AWS::Lambda::Permission
+        Properties:
+          Action: lambda:InvokeFunction
+          FunctionName: my-function
+          Principal: events.amazonaws.com
+          SourceArn: !GetAtt Rule.Arn
+  expectations:
+    rules:
+      LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED: PASS
+
+- name: S3, API Gateway, account principal and layer permission, all restricted, PASS
+  input:
+    Resources:
+      S3Invoke:
+        Type: AWS::Lambda::Permission
+        Properties:
+          Action: lambda:InvokeFunction
+          FunctionName: my-function
+          Principal: s3.amazonaws.com
+          PrincipalOrgID: o-abc123
+      ApiInvoke:
+        Type: AWS::Lambda::Permission
+        Properties:
+          Action: lambda:InvokeFunction
+          FunctionName: my-function
+          Principal: apigateway.amazonaws.com
+          SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:api/*"
+      AccountInvoke:
+        Type: AWS::Lambda::Permission
+        Properties:
+          Action: lambda:InvokeFunction
+          FunctionName: my-function
+          Principal: !Ref AWS::AccountId
+      Layer:
+        Type: AWS::Lambda::LayerVersionPermission
+        Properties:
+          Action: lambda:GetLayerVersion
+          LayerVersionArn: arn:aws:lambda:us-west-2:123456789012:layer:my-layer:1
+          Principal: "*"
+          OrganizationId: o-abc123
+  expectations:
+    rules:
+      LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED: PASS
+
+- name: only Ref AWS::AccountId principal, PASS
+  input:
+    Resources:
+      P: {Type: AWS::Lambda::Permission, Properties: {Action: lambda:InvokeFunction, FunctionName: f, Principal: {Ref: AWS::AccountId}}}
+  expectations: {rules: {LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED: PASS}}
+
+- name: Integer account principal alone, PASS
+  input:
+    Resources:
+      P: {Type: AWS::Lambda::Permission, Properties: {Action: lambda:InvokeFunction, FunctionName: f, Principal: 123456789012}}
+  expectations: {rules: {LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED: PASS}}
+
+- name: Intrinsic principal with SourceAccount, PASS
+  input:
+    Resources:
+      P: {Type: AWS::Lambda::Permission, Properties: {Action: lambda:InvokeFunction, FunctionName: f, Principal: {"Fn::Sub": "s3.${AWS::URLSuffix}"}, SourceAccount: {Ref: AWS::AccountId}, SourceArn: {"Fn::GetAtt": [B, Arn]}}}
+  expectations: {rules: {LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED: PASS}}
+
 - name: Lambda permission policy limited to the S3 service as the principal, but NOT scoped to a source account or organization, FAIL
   input:
     Resources: 
@@ -216,6 +290,128 @@
   expectations:
     rules:
       LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED: FAIL
+
+- name: Restricted S3 permission next to an unrestricted CloudFormation permission, FAIL
+  input:
+    Resources:
+      S3Invoke:
+        Type: AWS::Lambda::Permission
+        Properties:
+          Action: lambda:InvokeFunction
+          FunctionName: my-function
+          Principal: s3.amazonaws.com
+          SourceAccount: !Ref AWS::AccountId
+      CfnInvoke:
+        Type: AWS::Lambda::Permission
+        Properties:
+          Action: lambda:InvokeFunction
+          FunctionName: my-function
+          Principal: cloudformation.amazonaws.com
+  expectations:
+    rules:
+      LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED: FAIL
+
+- name: Restricted EventBridge permission next to an S3 permission with only SourceArn, FAIL
+  input:
+    Resources:
+      S3Invoke:
+        Type: AWS::Lambda::Permission
+        Properties:
+          Action: lambda:InvokeFunction
+          FunctionName: my-function
+          Principal: s3.amazonaws.com
+          SourceArn: !GetAtt Bucket.Arn
+      EventsInvoke:
+        Type: AWS::Lambda::Permission
+        Properties:
+          Action: lambda:InvokeFunction
+          FunctionName: my-function
+          Principal: events.amazonaws.com
+          SourceArn: !GetAtt Rule.Arn
+  expectations:
+    rules:
+      LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED: FAIL
+
+- name: Wildcard principal next to a restricted permission, FAIL
+  input:
+    Resources:
+      Public:
+        Type: AWS::Lambda::Permission
+        Properties:
+          Action: lambda:InvokeFunction
+          FunctionName: my-function
+          Principal: "*"
+      EventsInvoke:
+        Type: AWS::Lambda::Permission
+        Properties:
+          Action: lambda:InvokeFunction
+          FunctionName: my-function
+          Principal: events.amazonaws.com
+          SourceArn: !GetAtt Rule.Arn
+  expectations:
+    rules:
+      LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED: FAIL
+
+- name: Ref param principal alone, FAIL
+  input:
+    Resources:
+      P: {Type: AWS::Lambda::Permission, Properties: {Action: lambda:InvokeFunction, FunctionName: f, Principal: {Ref: PrincipalParam}}}
+  expectations: {rules: {LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED: FAIL}}
+
+- name: Fn::If principal alone, FAIL
+  input:
+    Resources:
+      P: {Type: AWS::Lambda::Permission, Properties: {Action: lambda:InvokeFunction, FunctionName: f, Principal: {"Fn::If": [C, "*", "*"]}}}
+  expectations: {rules: {LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED: FAIL}}
+
+- name: missing principal alone, FAIL
+  input:
+    Resources:
+      P: {Type: AWS::Lambda::Permission, Properties: {Action: lambda:InvokeFunction, FunctionName: f}}
+  expectations: {rules: {LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED: FAIL}}
+
+- name: Ref param principal next to restricted SNS, FAIL
+  input:
+    Resources:
+      P: {Type: AWS::Lambda::Permission, Properties: {Action: lambda:InvokeFunction, FunctionName: f, Principal: {Ref: PrincipalParam}}}
+      S: {Type: AWS::Lambda::Permission, Properties: {Action: lambda:InvokeFunction, FunctionName: f, Principal: sns.amazonaws.com, SourceArn: {Ref: Topic}}}
+  expectations: {rules: {LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED: FAIL}}
+
+- name: Intrinsic Fn::Join S3 principal with only SourceArn, FAIL
+  input:
+    Resources:
+      P: {Type: AWS::Lambda::Permission, Properties: {Action: lambda:InvokeFunction, FunctionName: f, Principal: {"Fn::Join": ["", ["s3.", {Ref: AWS::URLSuffix}]]}, SourceArn: {"Fn::GetAtt": [B, Arn]}}}
+  expectations: {rules: {LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED: FAIL}}
+
+- name: Intrinsic Fn::Sub S3 principal with only SourceArn, FAIL
+  input:
+    Resources:
+      P: {Type: AWS::Lambda::Permission, Properties: {Action: lambda:InvokeFunction, FunctionName: f, Principal: {"Fn::Sub": "s3.${AWS::URLSuffix}"}, SourceArn: {"Fn::GetAtt": [B, Arn]}}}
+  expectations: {rules: {LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED: FAIL}}
+
+- name: Unrestricted S3 permission suppressed, restricted EventBridge permission, PASS
+  input:
+    Resources:
+      S3Invoke:
+        Type: AWS::Lambda::Permission
+        Metadata:
+          guard:
+            SuppressedRules:
+              - LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED
+        Properties:
+          Action: lambda:InvokeFunction
+          FunctionName: my-function
+          Principal: s3.amazonaws.com
+      EventsInvoke:
+        Type: AWS::Lambda::Permission
+        Properties:
+          Action: lambda:InvokeFunction
+          FunctionName: my-function
+          Principal: events.amazonaws.com
+          SourceArn: !GetAtt Rule.Arn
+  expectations:
+    rules:
+      LAMBDA_FUNCTION_PUBLIC_ACCESS_PROHIBITED: PASS
 
 - name: Lambda layer version permission policy with NO account or organization but rule suppressed, SKIP
   input:
